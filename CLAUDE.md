@@ -11,12 +11,35 @@ Live: https://rjgoudswaard.github.io/brewlog/
 
 - Reinier works from his phone in the Claude app. Keep explanations short and step by step, and tell him
   exactly where to tap in Supabase or GitHub when he needs to do something.
-- **New features go on a branch** (`claude/<topic>`). Show screenshots, then merge to `main` only when he
-  says "merge". Small urgent fixes may go straight to `main`; say so when you do.
+- **New features go on a branch**, never straight on `main`; see **Git workflow** below. Small urgent fixes
+  may go straight to `main`; say so when you do.
 - Every push to `main` deploys automatically to GitHub Pages (`.github/workflows/deploy.yml`, ~1 minute).
   The installed app reloads itself when a new version is live (see `src/main.tsx`).
 - Users are called **maatjes** (Dutch for "little friends"): "Alle maatjes / Alleen ik", "Maatjes" section.
   The rest of the UI is in English.
+
+## Git workflow
+
+Reinier isn't a git expert: Claude owns git, explains each step in one line, and reminds him of cleanup.
+`main` is always what's live, so it must always build and work.
+
+1. **Start fresh.** At the start of a session, `git fetch origin` and check the remote branches
+   (`git ls-remote --heads origin`). Tell Reinier, in one line, about any branch with work not in `main`
+   ("`claude/x` has 2 commits not live yet: merge, continue or drop?") and about merged branches that can go.
+   Never trust a local `main` or `origin/main` without fetching first.
+2. **One feature = one branch**, started from the latest `origin/main`. Name it `claude/<topic>`; if the
+   session assigns a branch name (cloud sessions do, e.g. `ccr-…`), use that one instead.
+3. **Small, clear commits** in plain English ("Add recipe photos"), pushed to the branch as you go, so
+   nothing is lost if the session ends.
+4. **Before asking to merge:** bring the branch up to date with `origin/main` (merge it in), run
+   `npm run build`, test against the mock, and send screenshots. Name any SQL file he must run first.
+5. **Merge only when he says "merge":** order is SQL file first (if any), then merge the branch into `main`
+   and push. Check the deploy (Actions) went green and tell him it's live in ~1 minute.
+6. **Clean up:** right after a merge, remind him the branch can be deleted and offer to do it
+   (`git push origin --delete <branch>`); delete only when he says yes. Never delete `main` or a branch with
+   unmerged work. The session's own branch can go once the session's work is merged.
+7. **Never** force-push or rewrite history on `main`, commit secrets, or leave `main` broken. If something
+   live breaks, the fix is a new commit (or `git revert`), not a rewrite.
 
 ## Stack
 
