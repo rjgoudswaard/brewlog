@@ -34,7 +34,7 @@ export default function App() {
 }
 
 function Shell() {
-  const { loading, error, isMaatje, email, refresh } = useData();
+  const { loading, error, isMaatje, email } = useData();
 
   let content;
   if (loading) {
@@ -45,7 +45,8 @@ function Shell() {
         <div className="notice error">
           <strong>Couldn't load data.</strong>
           <p>{error}</p>
-          <button className="btn" onClick={() => void refresh()}>Try again</button>
+          {/* A full reload also picks up a newer app version, which fixes most of these errors. */}
+          <button className="btn" onClick={() => window.location.reload()}>Try again</button>
         </div>
       </div>
     );
