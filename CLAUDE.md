@@ -53,6 +53,38 @@ Live: https://rjgoudswaard.github.io/brewlog/
 - Free plan: the project pauses after a week without use. The app then shows "Brewlog is asleep" and asks
   Reinier to tap **Restore project**. He chose this over an automatic keep-alive.
 
+## Common tasks (give Reinier these exact steps)
+
+### Add a new maatje
+
+1. Supabase → **Authentication → Users → Add user → Create new user**: their email, a password they'll use to
+   log in, and ✅ **Auto Confirm User**. Tap **Create user**.
+2. Supabase → **SQL Editor → New query**, fill in and **Run**:
+   ```sql
+   insert into public.maatjes (email, display_name)
+   values ('their@email.com', 'Their name');
+   ```
+3. They open https://rjgoudswaard.github.io/brewlog/, install it (Android Chrome: ⋮ → **Install app**;
+   iPhone Safari: Share → **Add to Home Screen**), open it **from the home screen** and log in there.
+
+Watch out: the email in steps 1 and 2 must be **exactly** the same, otherwise they get in but see
+"Not on the maatjes list yet". They see all existing beans and brews right away. Charts color at most two
+maatjes; with a third, extend `Stats.tsx` (and validate a third series color).
+
+### Remove a maatje
+
+Delete their row from the `maatjes` table (Table Editor, or `delete from public.maatjes where email = '…';`)
+and delete the user under Authentication → Users. Their brews stay in the log.
+
+### Someone forgot their password
+
+Supabase → Authentication → Users → the user → set a new password if the dashboard offers it; otherwise delete
+the user and create it again with the same email (their `maatjes` row and brews are kept, as they're linked by email).
+
+### Database is asleep
+
+Supabase dashboard → the project → **Restore project**, wait a few minutes, then **Try again** in the app.
+
 ## Moes
 
 Moes is the dog they plan to get (a cockapoo). Keep him **subtle and playful, not childish**.
