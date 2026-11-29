@@ -171,6 +171,13 @@ textarea { resize: vertical; }
 .inline-add { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; background: var(--surface-2); border-radius: 12px; }
 .prefill-note { margin: -4px 0; }
 .ratio-hint { margin: -8px 0 0; }
+.stepper { display: inline-flex; align-items: center; align-self: flex-start; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); overflow: hidden; }
+.stepper button {
+  width: 48px; height: 44px; border: none; background: none; color: var(--accent);
+  font-size: 1.4rem; font-weight: 600; font-family: inherit; cursor: pointer;
+}
+.stepper button:disabled { color: var(--border); cursor: default; }
+.stepper output { min-width: 32px; text-align: center; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rating { display: flex; gap: 4px; }
 .rating button {
   font-size: 2rem; line-height: 1; background: none; border: none; padding: 2px 4px; cursor: pointer;
