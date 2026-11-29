@@ -49,6 +49,7 @@ export default function BrewForm() {
   const [photoPath, setPhotoPath] = useState<string | null>(existing?.photo_path ?? null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [asRecipe, setAsRecipe] = useState(false);
+  const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,6 +118,8 @@ export default function BrewForm() {
         photo_path: finalPhoto,
       };
       const brew = await saveBrew(input, existing?.id);
+      // Made several identical cups: log the extra ones as their own brews (photo only on the first).
+      for (let i = 1; i < (existing ? 1 : count); i++) await saveBrew({ ...input, photo_path: null });
       if (existing?.photo_path && existing.photo_path !== finalPhoto) void deletePhotos([existing.photo_path]);
       if (asRecipe) {
         // The brew is saved either way; this only asks about replacing an existing recipe.
@@ -266,8 +269,22 @@ export default function BrewForm() {
           <button type="button" className="btn link small" onClick={() => setShowWhen(true)}>Brewed earlier? Change date/time</button>
         )}
 
+        {!existing && (
+          <div className="field count-field">
+            <span>How many did you make?</span>
+            <div className="stepper">
+              <button type="button" aria-label="One less" onClick={() => setCount((c) => Math.max(1, c - 1))} disabled={count <= 1}>−</button>
+              <output aria-live="polite">{count}</output>
+              <button type="button" aria-label="One more" onClick={() => setCount((c) => Math.min(10, c + 1))} disabled={count >= 10}>+</button>
+            </div>
+            {count > 1 && <span className="tiny muted">Saves {count} identical brews. You can still edit each one later.</span>}
+          </div>
+        )}
+
         {error && <p className="error-text">{error}</p>}
-        <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : existing ? 'Save changes' : 'Save brew'}</button>
+        <button className="btn primary block" disabled={busy}>
+          {busy ? 'Saving…' : existing ? 'Save changes' : count > 1 ? `Save ${count} brews` : 'Save brew'}
+        </button>
         {existing && <button type="button" className="btn danger block" onClick={remove} disabled={busy}>Delete brew</button>}
       </form>
       {dialog}
