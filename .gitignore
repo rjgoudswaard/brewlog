@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+
+# Local secrets (never commit these)
+.env
+.env.*
+!.env.example
+
+# Editor / OS clutter
+.DS_Store
+.vscode/
+.idea/
+*.log
