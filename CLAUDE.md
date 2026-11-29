@@ -23,24 +23,38 @@ Live: https://rjgoudswaard.github.io/brewlog/
 Reinier isn't a git expert: Claude owns git, explains each step in one line, and reminds him of cleanup.
 `main` is always what's live, so it must always build and work.
 
+**One chat = one feature = one branch.** His list of chats doubles as the feature history, so keep names consistent:
+
+- **Chat title:** as soon as the feature is clear, rename the session to `Brewlog: <Feature>` (e.g. "Brewlog: Recipe
+  photos") with `set_session_title`. Fixes use `Brewlog: Fix <what>`.
+- **Branch:** `claude/<feature>` (e.g. `claude/recipe-photos`) when the session may choose. If the session is
+  handed a fixed branch (cloud sessions often are, e.g. `ccr-…`), use that one and tell him early, in one line,
+  which branch belongs to this chat.
+- **Commits and merge** are named after the feature too.
+- If he asks for a second feature mid-chat, suggest a new chat for it instead of mixing. Quick questions (no code
+  changes) are fine in any chat. Bugs in the feature before it's merged stay in this chat; a bug found after the
+  chat was closed gets a new chat (`Brewlog: Fix …`).
+
+Steps:
+
 1. **Start fresh.** At the start of a session, `git fetch origin` and check the remote branches
    (`git ls-remote --heads origin`). Tell Reinier, in one line, about any branch with work not in `main`
    ("`claude/x` has 2 commits not live yet: merge, continue or drop?") and about merged branches that can go.
    Never trust a local `main` or `origin/main` without fetching first.
-2. **One feature = one branch**, started from the latest `origin/main`. Name it `claude/<topic>`; if the
-   session assigns a branch name (cloud sessions do, e.g. `ccr-…`), use that one instead.
+2. **Branch** from the latest `origin/main` (named as above).
 3. **Small, clear commits** in plain English ("Add recipe photos"), pushed to the branch as you go, so
    nothing is lost if the session ends.
 4. **Before asking to merge:** bring the branch up to date with `origin/main` (merge it in), run
    `npm run build`, test against the mock, and send screenshots. Name any SQL file he must run first.
 5. **Merge only when he says "merge":** order is SQL file first (if any), then merge the branch into `main`
    and push. Check the deploy (Actions) went green and tell him it's live in ~1 minute.
-6. **Clean up:** right after a merge, remind him the branch can be deleted. Cloud sessions can't delete
-   branches (GitHub answers 403; don't retry), so give him these steps: open
-   https://github.com/rjgoudswaard/brewlog/branches (⋮ → **Desktop site** if cramped) and tap the 🗑 next to
-   the branch. Name the exact branches. Never suggest deleting `main` or a branch with unmerged work; the
-   session's own branch can go once its work is merged.
-7. **Never** force-push or rewrite history on `main`, commit secrets, or leave `main` broken. If something
+6. **Delete the branch.** Right after the merge, ask him to delete it. Cloud sessions can't delete branches
+   (GitHub answers 403; don't retry), so give him these steps: open
+   https://github.com/rjgoudswaard/brewlog/branches → **All** tab (⋮ → **Desktop site** if cramped) and tap the 🗑
+   next to the branch. Name the exact branch. Never suggest deleting `main` or a branch with unmerged work.
+7. **Close the chat.** When he says it's deleted, check with `git ls-remote --heads origin`, then end with:
+   "✅ This session is finished clean. Open a new chat for the next feature." Don't start new work in it.
+8. **Never** force-push or rewrite history on `main`, commit secrets, or leave `main` broken. If something
    live breaks, the fix is a new commit (or `git revert`), not a rewrite.
 
 ## Stack
