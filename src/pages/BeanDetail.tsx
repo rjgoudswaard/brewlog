@@ -6,7 +6,7 @@ import { Photo, ScopeToggle } from '../components';
 
 export default function BeanDetail() {
   const { beanId } = useParams();
-  const { beans, brews, methods, maatjes } = useData();
+  const { beans, brews, methods, maatjes, recipeFor } = useData();
   const bean = beans.find((b) => b.id === beanId);
 
   if (!bean) return <NotFound what="bean" />;
@@ -75,7 +75,7 @@ export default function BeanDetail() {
             <li key={method.id}>
               <Link to={`/beans/${bean.id}/methods/${method.id}`} className="card row-card">
                 <div>
-                  <strong>{method.name}</strong>
+                  <strong>{method.name}{recipeFor(bean.id, method.id) && <span className="recipe-star" title="Has a recipe"> ⭐</span>}</strong>
                   <p className="muted tiny">
                     {last && `last ${relativeDate(last)}`}
                     {mAvg ? ` · ${mAvg.toFixed(1)} ★` : ''}

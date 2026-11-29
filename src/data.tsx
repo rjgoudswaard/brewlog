@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { deletePhotos, signPhotos } from './photos';
 import { SupabaseError } from './status';
-import type { Bean, BeanInput, Brew, BrewInput, Maatje, Method, Scope } from './types';
+import type { Bean, BeanInput, Brew, BrewInput, Maatje, Method, Recipe, RecipeInput, Scope } from './types';
 
 interface DataState {
   session: Session;
@@ -17,6 +17,9 @@ interface DataState {
   allBrews: Brew[];
   /** Brews filtered by the "Alle maatjes / Alleen ik" switch. */
   brews: Brew[];
+  /** One shared recipe per bean + method. */
+  recipes: Recipe[];
+  recipeFor: (beanId: string, methodId: string) => Recipe | undefined;
   scope: Scope;
   setScope: (s: Scope) => void;
   isMaatje: boolean;
@@ -27,6 +30,10 @@ interface DataState {
   saveBrew: (input: BrewInput, id?: string) => Promise<Brew>;
   deleteBrew: (id: string) => Promise<void>;
   addMethod: (name: string, kind: Method['kind']) => Promise<Method>;
+  /** Creates or replaces the recipe for input.bean_id + input.method_id. Leaves the tip alone unless notes is given. */
+  saveRecipe: (input: RecipeInput) => Promise<Recipe>;
+  updateRecipe: (id: string, input: Partial<RecipeInput>) => Promise<Recipe>;
+  deleteRecipe: (id: string) => Promise<void>;
 }
 
 const DataContext = createContext<DataState | null>(null);
@@ -51,6 +58,7 @@ export function DataProvider({ session, children }: { session: Session; children
   const [methods, setMethods] = useState<Method[]>([]);
   const [beans, setBeans] = useState<Bean[]>([]);
   const [allBrews, setAllBrews] = useState<Brew[]>([]);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [scope, setScopeState] = useState<Scope>(readScope);
   const email = session.user.email ?? '';
@@ -74,11 +82,12 @@ export function DataProvider({ session, children }: { session: Session; children
   const refresh = useCallback(async () => {
     setError(null);
     try {
-      const [m, me, b, br] = await Promise.all([
+      const [m, me, b, br, r] = await Promise.all([
         supabase.from('maatjes').select('*').order('display_name'),
         supabase.from('methods').select('*').order('sort_order').order('name'),
         supabase.from('beans').select('*').order('created_at', { ascending: false }),
         supabase.from('brews').select('*').order('brewed_at', { ascending: false }),
+        supabase.from('recipes').select('*').order('updated_at', { ascending: false }),
       ]);
       fail(m.error, m.status);
       fail(me.error, me.status);
@@ -88,6 +97,9 @@ export function DataProvider({ session, children }: { session: Session; children
       setMethods(me.data as Method[]);
       setBeans(b.data as Bean[]);
       setAllBrews(br.data as Brew[]);
+      // Before update 003 is run the table doesn't exist yet; the rest of the app still works.
+      if (r.error) console.warn('Recipes not loaded:', r.error.message);
+      setRecipes(r.error ? [] : (r.data as Recipe[]));
       void signMissing([...(b.data as Bean[]).map((x) => x.photo_path), ...(br.data as Brew[]).map((x) => x.photo_path)]);
     } catch (e) {
       setError(e);
@@ -133,6 +145,7 @@ export function DataProvider({ session, children }: { session: Session; children
       void deletePhotos([bean?.photo_path, ...brewPhotos]);
       setBeans((prev) => prev.filter((b) => b.id !== id));
       setAllBrews((prev) => prev.filter((b) => b.bean_id !== id));
+      setRecipes((prev) => prev.filter((r) => r.bean_id !== id));
     },
     [beans, allBrews],
   );
@@ -173,6 +186,41 @@ export function DataProvider({ session, children }: { session: Session; children
     return method;
   }, []);
 
+  const saveRecipe = useCallback(
+    async (input: RecipeInput) => {
+      const row = { ...input, updated_by: email, updated_at: new Date().toISOString() };
+      const { data, error } = await supabase.from('recipes').upsert(row, { onConflict: 'bean_id,method_id' }).select().single();
+      fail(error);
+      const recipe = data as Recipe;
+      setRecipes((prev) => [recipe, ...prev.filter((x) => x.id !== recipe.id)]);
+      return recipe;
+    },
+    [email],
+  );
+
+  const updateRecipe = useCallback(
+    async (id: string, input: Partial<RecipeInput>) => {
+      const row = { ...input, updated_by: email, updated_at: new Date().toISOString() };
+      const { data, error } = await supabase.from('recipes').update(row).eq('id', id).select().single();
+      fail(error);
+      const recipe = data as Recipe;
+      setRecipes((prev) => [recipe, ...prev.filter((x) => x.id !== id)]);
+      return recipe;
+    },
+    [email],
+  );
+
+  const deleteRecipe = useCallback(async (id: string) => {
+    const { error } = await supabase.from('recipes').delete().eq('id', id);
+    fail(error);
+    setRecipes((prev) => prev.filter((x) => x.id !== id));
+  }, []);
+
+  const recipeFor = useCallback(
+    (beanId: string, methodId: string) => recipes.find((x) => x.bean_id === beanId && x.method_id === methodId),
+    [recipes],
+  );
+
   const photoUrl = useCallback((path: string | null | undefined) => (path ? photoUrls[path] : undefined), [photoUrls]);
 
   const isMaatje = maatjes.some((m) => m.email.toLowerCase() === email.toLowerCase());
@@ -183,11 +231,11 @@ export function DataProvider({ session, children }: { session: Session; children
 
   const value = useMemo<DataState>(
     () => ({
-      session, email, loading, error, maatjes, methods, beans, allBrews, brews, scope, setScope, isMaatje, photoUrl,
-      refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod,
+      session, email, loading, error, maatjes, methods, beans, allBrews, brews, recipes, recipeFor, scope, setScope, isMaatje,
+      photoUrl, refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod, saveRecipe, updateRecipe, deleteRecipe,
     }),
-    [session, email, loading, error, maatjes, methods, beans, allBrews, brews, scope, setScope, isMaatje, photoUrl,
-      refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod],
+    [session, email, loading, error, maatjes, methods, beans, allBrews, brews, recipes, recipeFor, scope, setScope, isMaatje,
+      photoUrl, refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod, saveRecipe, updateRecipe, deleteRecipe],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

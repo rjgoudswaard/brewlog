@@ -5,7 +5,8 @@ import type { Brew } from '../types';
 import { Photo } from '../components';
 
 export default function BrewList({ brews, showBean = true, showMethod = true }: { brews: Brew[]; showBean?: boolean; showMethod?: boolean }) {
-  const { beans, methods, maatjes } = useData();
+  const { beans, methods, maatjes, recipes } = useData();
+  const recipeBrews = new Set(recipes.map((r) => r.brew_id));
   if (brews.length === 0) return <p className="muted small">No brews yet.</p>;
 
   return (
@@ -27,6 +28,7 @@ export default function BrewList({ brews, showBean = true, showMethod = true }: 
               </div>
               <div className="brew-row-side">
                 {b.rating ? <span className="stars">{stars(b.rating)}</span> : null}
+                {recipeBrews.has(b.id) && <span className="recipe-flag tiny">⭐ Recipe</span>}
                 {b.photo_path && <Photo path={b.photo_path} className="thumb small" />}
               </div>
             </Link>

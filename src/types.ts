@@ -47,3 +47,19 @@ export type BeanInput = Omit<Bean, 'id' | 'created_at' | 'created_by' | 'archive
 export type BrewInput = Omit<Brew, 'id' | 'created_at' | 'brewed_by'>;
 
 export type Scope = 'all' | 'mine';
+
+/** The settings that make up a recipe (shared by brews and saved recipes). */
+export type RecipeValues = Pick<Brew, 'dose_g' | 'water_g' | 'grind' | 'temp_c' | 'time_s'>;
+
+/** The one saved recipe for a bean + method, shared by all maatjes. */
+export interface Recipe extends RecipeValues {
+  id: string;
+  bean_id: string;
+  method_id: string;
+  notes: string | null;
+  brew_id: string | null;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+export type RecipeInput = RecipeValues & { bean_id: string; method_id: string; brew_id: string | null; notes?: string | null };

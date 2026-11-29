@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useData } from '../data';
-import { duration, num, ratio, recipeLine } from '../format';
-import type { Brew, BrewInput, Method } from '../types';
+import { recipeLine, sameRecipe } from '../format';
+import type { BrewInput, Method } from '../types';
+import { emptyRecipeText, fromText, RecipeFields, toText, useMakeRecipe, type RecipeText } from '../recipes';
 import { NotFound } from './BeanDetail';
 import { PhotoPicker } from '../components';
 import { deletePhotos, uploadPhoto } from '../photos';
@@ -10,55 +11,18 @@ import { moesSays } from '../moes/events';
 
 const NEW_BEAN = '__new__';
 
-/** Accepts "18", "18,5" or "18.5". */
-function parseNum(s: string): number | null {
-  const v = s.trim().replace(',', '.');
-  if (v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-/** Accepts "2:30" (min:sec) or "28" (seconds). */
-function parseDuration(s: string): number | null {
-  const v = s.trim();
-  if (v === '') return null;
-  const m = v.match(/^(\d+)[:.,](\d{1,2})$/);
-  if (m) return Number(m[1]) * 60 + Number(m[2]);
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n) : null;
-}
-
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
   const off = d.getTimezoneOffset() * 60_000;
   return new Date(d.getTime() - off).toISOString().slice(0, 16);
 }
 
-interface Recipe {
-  dose: string;
-  water: string;
-  grind: string;
-  temp: string;
-  time: string;
-}
-
-const emptyRecipe: Recipe = { dose: '', water: '', grind: '', temp: '', time: '' };
-
-function recipeFrom(b: Brew): Recipe {
-  return {
-    dose: num(b.dose_g),
-    water: num(b.water_g),
-    grind: b.grind ?? '',
-    temp: num(b.temp_c),
-    time: b.time_s ? duration(b.time_s).replace(/s$/, '') : '',
-  };
-}
-
 export default function BrewForm() {
   const { brewId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { beans, brews, allBrews, methods, saveBrew, deleteBrew, saveBean, addMethod } = useData();
+  const { beans, brews, allBrews, methods, saveBrew, deleteBrew, saveBean, addMethod, recipeFor } = useData();
+  const { makeRecipe, dialog } = useMakeRecipe();
 
   const existing = brewId ? allBrews.find((b) => b.id === brewId) : undefined;
   const template = params.get('from') ? allBrews.find((b) => b.id === params.get('from')) : undefined;
@@ -73,7 +37,7 @@ export default function BrewForm() {
   const [beanId, setBeanId] = useState(activeBeans.some((b) => b.id === initialBean) ? initialBean : activeBeans[0]?.id ?? NEW_BEAN);
   const [newBeanName, setNewBeanName] = useState('');
   const [methodId, setMethodId] = useState(initialMethod);
-  const [recipe, setRecipe] = useState<Recipe>(source ? recipeFrom(source) : emptyRecipe);
+  const [recipe, setRecipe] = useState<RecipeText>(source ? toText(source) : emptyRecipeText);
   const [recipeTouched, setRecipeTouched] = useState(Boolean(source));
   const [rating, setRating] = useState<number | null>(existing?.rating ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
@@ -84,28 +48,34 @@ export default function BrewForm() {
   const [newMethodEspresso, setNewMethodEspresso] = useState(false);
   const [photoPath, setPhotoPath] = useState<string | null>(existing?.photo_path ?? null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [asRecipe, setAsRecipe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const method: Method | undefined = methods.find((m) => m.id === methodId);
   const previous = brews.find((b) => b.bean_id === beanId && b.method_id === methodId && b.id !== existing?.id);
+  const saved = beanId !== NEW_BEAN ? recipeFor(beanId, methodId) : undefined;
+  const isTheRecipe = Boolean(existing && saved?.brew_id === existing.id);
 
-  // For a new brew, pre-fill the recipe from the last time this bean + method was used,
-  // as long as the user hasn't typed anything yet.
+  // For a new brew, pre-fill from the saved recipe, or else from the last time this bean + method
+  // was used, as long as the user hasn't typed anything yet.
   useEffect(() => {
     if (existing || recipeTouched) return;
-    setRecipe(previous ? recipeFrom(previous) : emptyRecipe);
-  }, [previous, existing, recipeTouched]);
+    setRecipe(saved ? toText(saved) : previous ? toText(previous) : emptyRecipeText);
+  }, [saved, previous, existing, recipeTouched]);
 
   if (brewId && !existing) return <NotFound what="brew" />;
 
-  const setField = (k: keyof Recipe) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const setField = (k: keyof RecipeText, v: string) => {
     setRecipeTouched(true);
-    setRecipe((r) => ({ ...r, [k]: e.target.value }));
+    setRecipe((r) => ({ ...r, [k]: v }));
   };
-
-  const isEspresso = method?.kind === 'espresso';
-  const preview = { dose_g: parseNum(recipe.dose), water_g: parseNum(recipe.water) };
+  const applyValues = (t: RecipeText) => {
+    setRecipe(t);
+    setRecipeTouched(true);
+  };
+  const values = fromText(recipe);
+  const matchesSaved = Boolean(saved && sameRecipe(saved, values));
 
   async function createMethod() {
     const name = newMethodName.trim();
@@ -141,17 +111,17 @@ export default function BrewForm() {
         bean_id: finalBeanId,
         method_id: methodId,
         brewed_at: new Date(when).toISOString(),
-        dose_g: parseNum(recipe.dose),
-        water_g: parseNum(recipe.water),
-        grind: recipe.grind.trim() || null,
-        temp_c: parseNum(recipe.temp),
-        time_s: parseDuration(recipe.time),
+        ...values,
         rating,
         notes: notes.trim() || null,
         photo_path: finalPhoto,
       };
-      await saveBrew(input, existing?.id);
+      const brew = await saveBrew(input, existing?.id);
       if (existing?.photo_path && existing.photo_path !== finalPhoto) void deletePhotos([existing.photo_path]);
+      if (asRecipe) {
+        // The brew is saved either way; this only asks about replacing an existing recipe.
+        await makeRecipe({ bean_id: finalBeanId, method_id: methodId, brew_id: brew.id, ...values });
+      }
       if (!existing) moesSays('happy');
       navigate(`/beans/${finalBeanId}/methods/${methodId}`, { replace: true });
     } catch (err) {
@@ -217,43 +187,27 @@ export default function BrewForm() {
           )}
         </div>
 
-        {!existing && previous && (
+        {!existing && (saved || previous) && (
           <div className="prefill-note small">
-            {recipeTouched ? (
-              <button type="button" className="btn link small" onClick={() => { setRecipe(recipeFrom(previous)); setRecipeTouched(true); }}>
-                ↺ Use last recipe ({recipeLine(previous, method)})
+            {!recipeTouched && (
+              <p className="muted">
+                {saved ? '⭐ Filled in from the recipe.' : `Filled in from your last ${method?.name.toLowerCase()} with this bean.`}
+              </p>
+            )}
+            {saved && recipeTouched && !matchesSaved && (
+              <button type="button" className="btn link small" onClick={() => applyValues(toText(saved))}>
+                ⭐ Use the recipe ({recipeLine(saved, method)})
               </button>
-            ) : (
-              <span className="muted">Filled in from your last {method?.name.toLowerCase()} with this bean.</span>
+            )}
+            {previous && (recipeTouched || saved) && !sameRecipe(previous, values) && (
+              <button type="button" className="btn link small" onClick={() => applyValues(toText(previous))}>
+                ↺ Use last brew ({recipeLine(previous, method)})
+              </button>
             )}
           </div>
         )}
 
-        <div className="field-row">
-          <label className="field">
-            <span>Coffee (g)</span>
-            <input inputMode="decimal" value={recipe.dose} onChange={setField('dose')} placeholder={isEspresso ? '18' : '15'} />
-          </label>
-          <label className="field">
-            <span>{isEspresso ? 'Yield (g)' : 'Water (g)'}</span>
-            <input inputMode="decimal" value={recipe.water} onChange={setField('water')} placeholder={isEspresso ? '36' : '250'} />
-          </label>
-        </div>
-        {ratio(preview) && <p className="tiny muted ratio-hint">Ratio {ratio(preview)}</p>}
-        <div className="field-row three">
-          <label className="field">
-            <span>Grind</span>
-            <input value={recipe.grind} onChange={setField('grind')} placeholder="e.g. 12" />
-          </label>
-          <label className="field">
-            <span>Temp (°C)</span>
-            <input inputMode="decimal" value={recipe.temp} onChange={setField('temp')} placeholder="93" />
-          </label>
-          <label className="field">
-            <span>Time</span>
-            <input inputMode="decimal" value={recipe.time} onChange={setField('time')} placeholder={isEspresso ? '28' : '3:00'} />
-          </label>
-        </div>
+        <RecipeFields value={recipe} onChange={setField} method={method} />
 
         <div className="field">
           <span>Rating</span>
@@ -287,6 +241,22 @@ export default function BrewForm() {
           }}
         />
 
+        {isTheRecipe && matchesSaved ? (
+          <p className="recipe-flag small">⭐ This brew is the recipe for {method?.name.toLowerCase()}.</p>
+        ) : (
+          <label className="check recipe-toggle">
+            <input type="checkbox" checked={asRecipe} onChange={(e) => setAsRecipe(e.target.checked)} />
+            <span>
+              <b>⭐ {isTheRecipe ? 'Update the recipe with these settings' : 'Make this the recipe'}</b>
+              <span className="tiny muted">
+                {saved && !isTheRecipe
+                  ? ' There is already one; you can choose to replace it.'
+                  : ` For ${beanId === NEW_BEAN ? 'this bean' : beans.find((b) => b.id === beanId)?.name ?? 'this bean'} + ${method?.name.toLowerCase() ?? 'this method'}.`}
+              </span>
+            </span>
+          </label>
+        )}
+
         {showWhen || existing ? (
           <label className="field">
             <span>Date & time</span>
@@ -300,6 +270,7 @@ export default function BrewForm() {
         <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : existing ? 'Save changes' : 'Save brew'}</button>
         {existing && <button type="button" className="btn danger block" onClick={remove} disabled={busy}>Delete brew</button>}
       </form>
+      {dialog}
     </div>
   );
 }

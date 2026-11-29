@@ -1,4 +1,4 @@
-import type { Brew, Maatje, Method } from './types';
+import type { Brew, Maatje, Method, RecipeValues } from './types';
 
 export function relativeDate(iso: string): string {
   const then = new Date(iso);
@@ -34,7 +34,7 @@ export function ratio(brew: Pick<Brew, 'dose_g' | 'water_g'>): string {
 }
 
 /** One-line recipe summary, e.g. "18 g → 36 g · grind 12 · 93 °C · 0:28". */
-export function recipeLine(brew: Brew, method: Method | undefined): string {
+export function recipeLine(brew: RecipeValues, method: Method | undefined): string {
   const parts: string[] = [];
   if (brew.dose_g || brew.water_g) {
     const dose = brew.dose_g ? `${num(brew.dose_g)} g` : '?';
@@ -48,7 +48,7 @@ export function recipeLine(brew: Brew, method: Method | undefined): string {
 }
 
 /** Key used to group brews that used the same recipe. */
-export function recipeKey(brew: Brew): string {
+export function recipeKey(brew: RecipeValues): string {
   return [num(brew.dose_g), num(brew.water_g), (brew.grind ?? '').trim().toLowerCase(), num(brew.temp_c)].join('|');
 }
 
@@ -67,4 +67,27 @@ export function average(values: (number | null)[]): number | null {
   const v = values.filter((x): x is number => x !== null && x !== undefined);
   if (v.length === 0) return null;
   return v.reduce((a, b) => a + Number(b), 0) / v.length;
+}
+
+/** True when two sets of recipe settings are the same (including time). */
+export function sameRecipe(a: RecipeValues, b: RecipeValues): boolean {
+  return recipeKey(a) === recipeKey(b) && (a.time_s ?? null) === (b.time_s ?? null);
+}
+
+/** Accepts "18", "18,5" or "18.5". */
+export function parseNum(s: string): number | null {
+  const v = s.trim().replace(',', '.');
+  if (v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Accepts "2:30" (min:sec) or "28" (seconds). */
+export function parseDuration(s: string): number | null {
+  const v = s.trim();
+  if (v === '') return null;
+  const m = v.match(/^(\d+)[:.,](\d{1,2})$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n) : null;
 }

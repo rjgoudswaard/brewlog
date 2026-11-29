@@ -1,17 +1,20 @@
 import { Link, useParams } from 'react-router-dom';
 import { useData } from '../data';
-import { average, ratio, recipeKey, recipeLine, relativeDate, stars } from '../format';
+import { average, ratio, recipeKey, recipeLine, relativeDate, sameRecipe, stars } from '../format';
 import type { Brew } from '../types';
 import BrewList from './BrewList';
 import { NotFound } from './BeanDetail';
 import { ScopeToggle } from '../components';
+import { useMakeRecipe } from '../recipes';
 
 export default function BeanMethod() {
   const { beanId, methodId } = useParams();
-  const { beans, brews, methods } = useData();
+  const { beans, brews, methods, recipeFor } = useData();
+  const { makeRecipe, dialog } = useMakeRecipe();
   const bean = beans.find((b) => b.id === beanId);
   const method = methods.find((m) => m.id === methodId);
   if (!bean || !method) return <NotFound what="page" />;
+  const saved = recipeFor(bean.id, method.id);
 
   const list = brews.filter((b) => b.bean_id === bean.id && b.method_id === method.id);
 
@@ -38,9 +41,15 @@ export default function BeanMethod() {
       </header>
 
       <ScopeToggle />
-      <Link to={`/log?bean=${bean.id}&method=${method.id}`} className="btn primary block">☕ Log a {method.name.toLowerCase()} brew</Link>
+      <Link to={`/log?bean=${bean.id}&method=${method.id}`} className="btn primary block">☕ Log {/^[aeiou]/i.test(method.name) ? 'an' : 'a'} {method.name.toLowerCase()} brew</Link>
 
-      {best && (
+      {saved ? (
+        <Link to={`/recipes/${saved.id}`} className="card highlight recipe-highlight">
+          <span className="tiny muted">⭐ The recipe</span>
+          <strong>{recipeLine(saved, method)}</strong>
+          {saved.notes && <span className="small">“{saved.notes}”</span>}
+        </Link>
+      ) : best && (
         <div className="card highlight">
           <span className="tiny muted">Best rated</span>
           <strong>{recipeLine(best, method)}</strong>
@@ -60,13 +69,31 @@ export default function BeanMethod() {
               {ratio(latest) && `${ratio(latest)} · `}last {relativeDate(latest.brewed_at)}
               {avg ? ` · ${avg.toFixed(1)} ★` : ''}
             </p>
-            <Link to={`/log?from=${latest.id}`} className="btn small">Brew this again</Link>
+            <div className="recipe-actions">
+              <Link to={`/log?from=${latest.id}`} className="btn small">Brew this again</Link>
+              {saved && sameRecipe(saved, latest) ? (
+                <span className="recipe-flag tiny">⭐ The recipe</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn link small"
+                  onClick={() => void makeRecipe({ bean_id: bean.id, method_id: method.id, brew_id: latest.id, ...pick(latest) }).catch((e) => window.alert(e instanceof Error ? e.message : String(e)))}
+                >
+                  ⭐ Make recipe
+                </button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
 
       <h2 className="section-title">All brews</h2>
       <BrewList brews={list} showBean={false} showMethod={false} />
+      {dialog}
     </div>
   );
+}
+
+function pick(b: Brew) {
+  return { dose_g: b.dose_g, water_g: b.water_g, grind: b.grind, temp_c: b.temp_c, time_s: b.time_s };
 }

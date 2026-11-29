@@ -2,7 +2,8 @@
 
 A home coffee log for two people (Reinier and his girlfriend), used on their phones as an
 installed web app (PWA) on Android and iPhone. They log coffee beans, brews (method, dose, water/yield,
-grind, temperature, time, rating, notes, photo) and look at stats.
+grind, temperature, time, rating, notes, photo), save the best brew as **the recipe** for a bean + method
+(one per combination, shared), and look at stats. Tabs: Beans, Brews, Recipes, Stats, More.
 
 Live: https://rjgoudswaard.github.io/brewlog/
 
@@ -30,7 +31,8 @@ Live: https://rjgoudswaard.github.io/brewlog/
 | Path | What |
 | --- | --- |
 | `src/data.tsx` | Loads/saves everything via Supabase; `brews` respects the Alle maatjes / Alleen ik switch, `allBrews` doesn't |
-| `src/pages/` | Screens: Beans, BeanDetail, BeanMethod (recipes), BrewForm, BeanForm, History, Stats, Settings ("More"), Login |
+| `src/pages/` | Screens: Beans, BeanDetail, BeanMethod, BrewForm, BeanForm, Brews (list + "Log brew" button), Recipes, RecipeDetail, Stats, Settings ("More"), Login |
+| `src/recipes.tsx` | Recipe form fields, `useMakeRecipe()` (one shared recipe per bean + method; asks before replacing) |
 | `src/components.tsx` | ScopeToggle, Photo (with full-screen view), PhotoPicker |
 | `src/photos.ts` | Shrinks photos on the phone (max 1600 px JPEG), uploads, signed URLs |
 | `src/status.ts`, `src/Trouble.tsx` | Detects "no internet" / "Supabase project paused" and shows a friendly screen |

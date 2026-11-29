@@ -207,10 +207,6 @@ textarea { resize: vertical; }
 }
 .tabbar a.active { color: var(--accent); }
 .tab-icon { font-size: 1.3rem; line-height: 1; }
-.tab-log .tab-icon {
-  background: var(--accent); color: var(--accent-text); width: 34px; height: 34px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 1.2rem;
-}
 
 /* Alle maatjes / Alleen ik and other segmented switches */
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
@@ -293,3 +289,40 @@ textarea { resize: vertical; }
 .trouble .btn.primary { min-width: 200px; }
 .trouble-steps { width: 100%; text-align: left; }
 .trouble-steps ol { margin: 4px 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Recipes */
+.recipe-group { display: flex; flex-direction: column; gap: 4px; padding: 0; overflow: hidden; }
+.recipe-group.archived { opacity: 0.6; }
+.recipe-group-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.recipe-group-head > div { flex: 1; min-width: 0; }
+.recipe-group-head h2 { overflow-wrap: anywhere; }
+.recipe-rows { list-style: none; margin: 0; padding: 0; }
+.recipe-rows li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.recipe-row { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.recipe-method { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.recipe-rows .btn.small { align-self: center; }
+.recipe-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.recipe-flag { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.recipe-toggle { align-items: flex-start; background: var(--accent-soft); border-radius: 12px; padding: 12px; }
+.recipe-toggle input { margin-top: 1px; flex-shrink: 0; }
+.recipe-toggle > span { display: flex; flex-direction: column; }
+.inline-link { color: var(--accent); font-weight: 600; }
+
+/* Dialog ("You already have a recipe") */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 40; background: rgba(20, 12, 6, 0.5);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.dialog {
+  width: 100%; max-width: 440px; background: var(--surface); color: var(--text);
+  border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); animation: dialog-in 0.18s ease-out;
+}
+.dialog h2 { font-size: 1.15rem; }
+.compare { display: flex; flex-direction: column; gap: 8px; }
+.compare > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.compare > .compare-new { background: var(--accent-soft); }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+@keyframes dialog-in { from { transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
