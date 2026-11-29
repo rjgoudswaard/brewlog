@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../supabase';
+import { classifyError, type Trouble } from '../status';
+import TroubleScreen from '../Trouble';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -7,6 +9,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState<Trouble>(null);
 
   async function signIn(e: FormEvent) {
     e.preventDefault();
@@ -15,9 +18,16 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (error) {
+      const t = classifyError(error);
+      if (t) {
+        setTrouble(t);
+        return;
+      }
       setError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
     }
   }
+
+  if (trouble) return <TroubleScreen kind={trouble} />;
 
   return (
     <div className="login">

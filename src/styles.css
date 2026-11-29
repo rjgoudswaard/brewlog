@@ -287,3 +287,9 @@ textarea { resize: vertical; }
 .heat-cell.picked { outline: 2px solid var(--text); outline-offset: 0; }
 .heat-legend { display: flex; align-items: center; gap: 3px; justify-content: flex-end; }
 .heat-legend .heat-cell { width: 11px; height: 11px; cursor: default; }
+
+/* Asleep / offline screen */
+.trouble { min-height: 80vh; padding: calc(env(safe-area-inset-top) + 32px) 16px 32px; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.trouble .btn.primary { min-width: 200px; }
+.trouble-steps { width: 100%; text-align: left; }
+.trouble-steps ol { margin: 4px 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

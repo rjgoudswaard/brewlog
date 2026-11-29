@@ -2,13 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { deletePhotos, signPhotos } from './photos';
+import { SupabaseError } from './status';
 import type { Bean, BeanInput, Brew, BrewInput, Maatje, Method, Scope } from './types';
 
 interface DataState {
   session: Session;
   email: string;
   loading: boolean;
-  error: string | null;
+  error: unknown;
   maatjes: Maatje[];
   methods: Method[];
   beans: Bean[];
@@ -31,8 +32,8 @@ interface DataState {
 const DataContext = createContext<DataState | null>(null);
 const SCOPE_KEY = 'brewlog.scope';
 
-function fail(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+function fail(error: { message: string } | null, status?: number): void {
+  if (error) throw new SupabaseError(error.message, status);
 }
 
 function readScope(): Scope {
@@ -45,7 +46,7 @@ function readScope(): Scope {
 
 export function DataProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [maatjes, setMaatjes] = useState<Maatje[]>([]);
   const [methods, setMethods] = useState<Method[]>([]);
   const [beans, setBeans] = useState<Bean[]>([]);
@@ -79,17 +80,17 @@ export function DataProvider({ session, children }: { session: Session; children
         supabase.from('beans').select('*').order('created_at', { ascending: false }),
         supabase.from('brews').select('*').order('brewed_at', { ascending: false }),
       ]);
-      fail(m.error);
-      fail(me.error);
-      fail(b.error);
-      fail(br.error);
+      fail(m.error, m.status);
+      fail(me.error, me.status);
+      fail(b.error, b.status);
+      fail(br.error, br.status);
       setMaatjes(m.data as Maatje[]);
       setMethods(me.data as Method[]);
       setBeans(b.data as Bean[]);
       setAllBrews(br.data as Brew[]);
       void signMissing([...(b.data as Bean[]).map((x) => x.photo_path), ...(br.data as Brew[]).map((x) => x.photo_path)]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e);
     } finally {
       setLoading(false);
     }

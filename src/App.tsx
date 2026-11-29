@@ -13,6 +13,8 @@ import History from './pages/History';
 import Settings from './pages/Settings';
 import Stats from './pages/Stats';
 import { Moes } from './moes/Moes';
+import TroubleScreen from './Trouble';
+import { classifyError } from './status';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -40,11 +42,14 @@ function Shell() {
   if (loading) {
     content = <div className="center muted">Loading your coffee…</div>;
   } else if (error) {
-    content = (
+    const trouble = classifyError(error);
+    content = trouble ? (
+      <TroubleScreen kind={trouble} />
+    ) : (
       <div className="page">
         <div className="notice error">
           <strong>Couldn't load data.</strong>
-          <p>{error}</p>
+          <p>{error instanceof Error ? error.message : String(error)}</p>
           {/* A full reload also picks up a newer app version, which fixes most of these errors. */}
           <button className="btn" onClick={() => window.location.reload()}>Try again</button>
         </div>
