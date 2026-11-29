@@ -1,0 +1,72 @@
+# Brewlog
+
+A home coffee log for two people (Reinier and his girlfriend), used on their phones as an
+installed web app (PWA) on Android and iPhone. They log coffee beans, brews (method, dose, water/yield,
+grind, temperature, time, rating, notes, photo) and look at stats.
+
+Live: https://rjgoudswaard.github.io/brewlog/
+
+## Working with Reinier
+
+- Reinier works from his phone in the Claude app. Keep explanations short and step by step, and tell him
+  exactly where to tap in Supabase or GitHub when he needs to do something.
+- **New features go on a branch** (`claude/<topic>`). Show screenshots, then merge to `main` only when he
+  says "merge". Small urgent fixes may go straight to `main`; say so when you do.
+- Every push to `main` deploys automatically to GitHub Pages (`.github/workflows/deploy.yml`, ~1 minute).
+  The installed app reloads itself when a new version is live (see `src/main.tsx`).
+- Users are called **maatjes** (Dutch for "little friends"): "Alle maatjes / Alleen ik", "Maatjes" section.
+  The rest of the UI is in English.
+
+## Stack
+
+- React 18 + TypeScript + Vite, `vite-plugin-pwa`, `react-router-dom` with `HashRouter` (works on any static host).
+- Supabase: email + password login, Postgres tables, a private Storage bucket `photos`.
+- No CSS framework: plain CSS in `src/styles.css` with color tokens on `:root` and a dark-mode override.
+- Chart colors in `styles.css` (`--s1`, `--s2`, heatmap `--h0`–`--h4`) were checked with the dataviz
+  palette validator for light and dark mode. Re-validate if you change them.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/data.tsx` | Loads/saves everything via Supabase; `brews` respects the Alle maatjes / Alleen ik switch, `allBrews` doesn't |
+| `src/pages/` | Screens: Beans, BeanDetail, BeanMethod (recipes), BrewForm, BeanForm, History, Stats, Settings ("More"), Login |
+| `src/components.tsx` | ScopeToggle, Photo (with full-screen view), PhotoPicker |
+| `src/photos.ts` | Shrinks photos on the phone (max 1600 px JPEG), uploads, signed URLs |
+| `src/status.ts`, `src/Trouble.tsx` | Detects "no internet" / "Supabase project paused" and shows a friendly screen |
+| `src/moes/` | Moes, the apricot cockapoo (see below) |
+| `src/config.ts` | Supabase URL + **publishable** key (public by design), admin name, dashboard link |
+| `supabase/*.sql` | Database setup and updates |
+
+## Supabase and the database
+
+- **This cloud container cannot reach Supabase** (network blocked), and we deliberately don't keep the secret
+  key here. Never ask for the `service_role`/secret key or the database password.
+- Database changes go in a **new numbered SQL file** (`supabase/003_…sql`, …), written to be safe to run twice.
+  Reinier pastes it into Supabase → SQL Editor and runs it. Give him the raw GitHub link to the file on the
+  branch, and have him run it right before merging, because the app and database must match.
+- Security: Row Level Security on every table; only logged-in users listed in `public.maatjes` (checked by
+  `public.is_maatje()`) can read or write. The `photos` bucket has the same rule. `anon` has no access.
+- New accounts: Reinier creates them in Supabase → Authentication → Users (Auto Confirm on) and adds the
+  email to `maatjes`. Sign-ups are turned off. Supabase's built-in email only reaches project team members,
+  which is why login uses a password instead of emailed codes.
+- Free plan: the project pauses after a week without use. The app then shows "Brewlog is asleep" and asks
+  Reinier to tap **Restore project**. He chose this over an automatic keep-alive.
+
+## Moes
+
+Moes is the dog they plan to get (a cockapoo). Keep him **subtle and playful, not childish**.
+He peeks over the bottom bar; now and then he tilts his head with "hallo?", pokes the screen with his paw, trots
+along the bar, peeks in from a screen edge, or sits on a card (and hops off on scroll). He wags after a saved brew,
+sleeps on empty screens, and does zoomies across the screen only when someone keeps rubbing his head.
+He can be turned off under More and respects "reduce motion". Trigger moves with `moesSays(...)` from
+`src/moes/events.ts`.
+
+## Checking your work
+
+- `npm run build` (type check + build) must pass.
+- Test in the pre-installed Playwright Chromium against `npx vite preview --port 4173`, with Supabase
+  **mocked**: put a fake session in `localStorage` under `sb-sjhtpxhkngroahyvyuvl-auth-token` and answer
+  `**/rest/v1/**` and `**/storage/v1/**` with `page.route`. Use a 390×844 phone viewport and check light and
+  dark mode. Look at screenshots before calling something done, and send Reinier a few at deviceScaleFactor 2.
+- Be clear about what was only tested against the mock and still needs a check on the real phone/database.
