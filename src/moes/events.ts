@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type MoesAction = 'tilt' | 'poke' | 'trot' | 'happy';
+export type MoesAction = 'tilt' | 'poke' | 'trot' | 'happy' | 'peek' | 'perch' | 'zoomies';
 
 const EVENT = 'moes:action';
 const ENABLED_KEY = 'brewlog.moes';

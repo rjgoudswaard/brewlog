@@ -143,3 +143,118 @@
 @media (prefers-reduced-motion: reduce) {
   .moes-tail, .moes-eyes, .moes-sleeping .zz { animation: none !important; }
 }
+
+/* ---- Rubbing, hearts and zoomies ------------------------------------- */
+.moes-hit { touch-action: none; user-select: none; -webkit-user-select: none; }
+.moes { transition: opacity 0.3s ease, transform 0.3s ease; }
+.moes.moes-away { opacity: 0; transform: translateY(30px); pointer-events: none; }
+.moes-away .moes-hit { pointer-events: none; }
+
+.moes-happy-eyes { display: none; }
+.moes-rub .moes-eyes { display: none; }
+.moes-rub .moes-happy-eyes { display: inline; }
+.moes-rub .moes-tongue { opacity: 1; }
+.moes-rub .moes-tail { animation: moes-wag-fast 0.3s ease-in-out infinite; }
+.moes-rub .moes-head { animation: moes-nuzzle 0.6s ease-in-out infinite; }
+@keyframes moes-nuzzle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.moes-heart {
+  position: absolute;
+  top: -4px;
+  color: #d9534f;
+  font-size: 0.9rem;
+  pointer-events: none;
+  animation: moes-heart 1.1s ease-out forwards;
+}
+@keyframes moes-heart {
+  from { opacity: 1; transform: translateY(0) scale(0.8); }
+  to { opacity: 0; transform: translateY(-34px) scale(1.2); }
+}
+
+.moes-zoomies {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+.moes-leg { transform-box: fill-box; transform-origin: 50% 10%; }
+.moes-zoomies .moes-leg.front-near, .moes-zoomies .moes-leg.back-far { animation: moes-run-a 0.22s linear infinite; }
+.moes-zoomies .moes-leg.front-far, .moes-zoomies .moes-leg.back-near { animation: moes-run-b 0.22s linear infinite; }
+@keyframes moes-run-a {
+  0%, 100% { transform: rotate(38deg); }
+  50% { transform: rotate(-38deg); }
+}
+@keyframes moes-run-b {
+  0%, 100% { transform: rotate(-38deg); }
+  50% { transform: rotate(38deg); }
+}
+.moes-zoomies .moes-svg { animation: moes-gallop 0.22s ease-in-out infinite; }
+@keyframes moes-gallop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.moes-run-ear { transform-box: fill-box; transform-origin: 50% 0%; animation: moes-flap 0.22s ease-in-out infinite; }
+@keyframes moes-flap {
+  0%, 100% { transform: rotate(20deg); }
+  50% { transform: rotate(55deg); }
+}
+.moes-run-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: moes-wag-fast 0.2s ease-in-out infinite; }
+
+/* ---- Peeking in from the side of the screen ------------------------- */
+.moes-peeking {
+  position: fixed;
+  z-index: 20;
+  width: 70px;
+  pointer-events: none;
+  animation: moes-peek-left 4.2s ease-in-out forwards;
+}
+.moes-peeking-left { left: 0; transform-origin: 0% 50%; }
+.moes-peeking-right { right: 0; transform-origin: 100% 50%; animation-name: moes-peek-right; }
+.moes-peeking .moes-head { animation: moes-tilt 2.6s ease-in-out 0.8s; }
+@keyframes moes-peek-left {
+  0% { transform: translateX(-100%) rotate(28deg); }
+  14%, 82% { transform: translateX(-26%) rotate(28deg); }
+  100% { transform: translateX(-100%) rotate(28deg); }
+}
+@keyframes moes-peek-right {
+  0% { transform: translateX(100%) rotate(-28deg); }
+  14%, 82% { transform: translateX(26%) rotate(-28deg); }
+  100% { transform: translateX(100%) rotate(-28deg); }
+}
+.moes-peeking .moes-bubble { top: -22px; animation: moes-bubble-late 4.2s ease forwards; }
+.moes-peeking-left .moes-bubble { left: 46px; right: auto; border-radius: 12px 12px 12px 2px; transform: rotate(-28deg); }
+.moes-peeking-right .moes-bubble { right: 46px; transform: rotate(28deg); }
+@keyframes moes-bubble-late {
+  0%, 20% { opacity: 0; }
+  26%, 76% { opacity: 1; }
+  82%, 100% { opacity: 0; }
+}
+
+/* ---- Sitting on top of a card --------------------------------------- */
+.moes-perched {
+  position: fixed;
+  z-index: 8;
+  width: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: moes-perch 7s ease-in-out forwards;
+}
+.moes-perched .moes-head { animation: moes-tilt 2.6s ease-in-out 2.2s; }
+.moes-perched .moes-bubble { right: 46px; animation: moes-bubble-perch 7s ease forwards; }
+@keyframes moes-perch {
+  0% { opacity: 0; transform: translateY(-24px); }
+  6% { opacity: 1; transform: translateY(4px); }
+  10%, 90% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+@keyframes moes-bubble-perch {
+  0%, 30% { opacity: 0; }
+  34%, 64% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}
