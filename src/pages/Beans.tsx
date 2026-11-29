@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../data';
 import { relativeDate } from '../format';
+import { Photo, ScopeToggle } from '../components';
+import { MoesSleeping } from '../moes/Moes';
 
 export default function BeansPage() {
   const { beans, brews, methods } = useData();
@@ -35,13 +37,14 @@ export default function BeansPage() {
         <Link to="/beans/new" className="btn primary">+ New bean</Link>
       </header>
 
+      {beans.length > 0 && <ScopeToggle />}
       {beans.length > 0 && (
         <input className="search" type="search" placeholder="Search beans, roasters, origins…" value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
 
       {beans.length === 0 ? (
         <div className="empty">
-          <div className="empty-icon" aria-hidden>🫘</div>
+          <MoesSleeping />
           <p>No beans yet.</p>
           <p className="muted small">Add the coffee you're drinking now, then log your first brew.</p>
           <Link to="/beans/new" className="btn primary">Add your first bean</Link>
@@ -53,6 +56,7 @@ export default function BeansPage() {
           {rows.map(({ bean, count, last, methodNames }) => (
             <li key={bean.id}>
               <Link to={`/beans/${bean.id}`} className={`card bean-card${bean.archived ? ' archived' : ''}`}>
+                {bean.photo_path && <Photo path={bean.photo_path} className="thumb" />}
                 <div className="bean-card-main">
                   <h2>{bean.name}</h2>
                   <p className="muted small">{[bean.roaster, bean.origin].filter(Boolean).join(' · ') || ' '}</p>

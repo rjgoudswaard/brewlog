@@ -18,6 +18,8 @@ It's a Progressive Web App (PWA): open it in the phone's browser and choose **Ad
 | `src/data.tsx` | Loads and saves data in Supabase |
 | `src/config.ts` | Supabase URL + **publishable** key (public by design) |
 | `supabase/schema.sql` | Tables and security rules; paste into the Supabase SQL Editor |
+| `supabase/002_*.sql` … | Later database updates; run them in order after `schema.sql` |
+| `src/moes/` | Moes, the cockapoo who keeps the maatjes company |
 
 ## Development
 
@@ -29,5 +31,6 @@ npm run build    # production build in dist/
 
 ## Security
 
-- Every table has Row Level Security on. Only signed-in users listed in the `members` table can read or write.
+- Every table has Row Level Security on. Only signed-in maatjes (listed in the `maatjes` table) can read or write.
+- Photos live in a private storage bucket with the same rule, shown through short-lived signed links.
 - Only the publishable key is in the app. The secret / service_role key and the database password must never be committed.

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useData } from '../data';
 import { supabase } from '../supabase';
+import { useMoesEnabled } from '../moes/events';
 
 export default function Settings() {
-  const { email, members, methods, beans, brews, refresh } = useData();
+  const { email, maatjes, methods, beans, allBrews: brews, refresh } = useData();
   const [msg, setMsg] = useState<string | null>(null);
+  const [moesOn, setMoesOn] = useMoesEnabled();
 
   async function exportData() {
-    const payload = { exported_at: new Date().toISOString(), members, methods, beans, brews };
+    const payload = { exported_at: new Date().toISOString(), maatjes, methods, beans, brews };
     const json = JSON.stringify(payload, null, 2);
     const filename = `brewlog-backup-${new Date().toISOString().slice(0, 10)}.json`;
     const file = new File([json], filename, { type: 'application/json' });
@@ -37,9 +39,32 @@ export default function Settings() {
 
       <section className="card stack">
         <span className="tiny muted">Signed in as</span>
-        <strong>{members.find((m) => m.email.toLowerCase() === email.toLowerCase())?.display_name ?? email}</strong>
+        <strong>{maatjes.find((m) => m.email.toLowerCase() === email.toLowerCase())?.display_name ?? email}</strong>
         <span className="small muted">{email}</span>
         <button className="btn" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+      </section>
+
+      <section className="card stack">
+        <strong>Maatjes</strong>
+        <ul className="maatjes-list">
+          {maatjes.map((m) => {
+            const count = brews.filter((b) => b.brewed_by.toLowerCase() === m.email.toLowerCase()).length;
+            return (
+              <li key={m.email}>
+                <span>{m.display_name}{m.email.toLowerCase() === email.toLowerCase() ? ' (jij)' : ''}</span>
+                <span className="muted small">{count} brews</span>
+              </li>
+            );
+          })}
+        </ul>
+        {maatjes.length < 2 && <p className="small muted">Add your maatje in Supabase to share the log.</p>}
+      </section>
+
+      <section className="card stack">
+        <label className="check">
+          <input type="checkbox" checked={moesOn} onChange={(e) => setMoesOn(e.target.checked)} />
+          <span><strong>Moes</strong> <span className="muted small">– the puppy who keeps you company</span></span>
+        </label>
       </section>
 
       <section className="card stack">

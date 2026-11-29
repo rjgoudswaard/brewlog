@@ -1,18 +1,19 @@
 import { Link, useParams } from 'react-router-dom';
 import { useData } from '../data';
-import { average, memberName, relativeDate } from '../format';
+import { average, maatjeName, relativeDate } from '../format';
 import BrewList from './BrewList';
+import { Photo, ScopeToggle } from '../components';
 
 export default function BeanDetail() {
   const { beanId } = useParams();
-  const { beans, brews, methods, members } = useData();
+  const { beans, brews, methods, maatjes } = useData();
   const bean = beans.find((b) => b.id === beanId);
 
   if (!bean) return <NotFound what="bean" />;
 
   const beanBrews = brews.filter((b) => b.bean_id === bean.id);
   const avg = average(beanBrews.map((b) => b.rating));
-  const byPerson = members
+  const byPerson = maatjes
     .map((m) => ({ name: m.display_name, count: beanBrews.filter((b) => b.brewed_by.toLowerCase() === m.email.toLowerCase()).length }))
     .filter((p) => p.count > 0);
 
@@ -42,6 +43,8 @@ export default function BeanDetail() {
         <Link to={`/beans/${bean.id}/edit`} className="btn">Edit</Link>
       </header>
 
+      {bean.photo_path && <Photo path={bean.photo_path} className="hero" alt={bean.name} />}
+
       {details.some(([, v]) => v) && (
         <dl className="details">
           {details.filter(([, v]) => v).map(([k, v]) => (
@@ -51,6 +54,7 @@ export default function BeanDetail() {
       )}
       {bean.notes && <p className="notes">{bean.notes}</p>}
 
+      <ScopeToggle />
       <div className="stats">
         <div><span className="big-number">{beanBrews.length}</span><span className="muted tiny">brews</span></div>
         <div><span className="big-number">{avg ? avg.toFixed(1) : '–'}</span><span className="muted tiny">avg ★</span></div>
@@ -91,7 +95,7 @@ export default function BeanDetail() {
           <BrewList brews={beanBrews.slice(0, 5)} showBean={false} />
         </>
       )}
-      {bean.created_by && <p className="muted tiny center-text">Added by {memberName(members, bean.created_by)}</p>}
+      {bean.created_by && <p className="muted tiny center-text">Added by {maatjeName(maatjes, bean.created_by)}</p>}
     </div>
   );
 }

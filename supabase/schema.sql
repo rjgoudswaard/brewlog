@@ -1,4 +1,5 @@
 -- Brewlog database setup
+-- After running this file, also run 002_photos_maatjes.sql (and any later numbered files).
 -- Paste this whole file into Supabase → SQL Editor → New query, and press Run.
 -- It is safe to run again: it only creates what is missing and refreshes the rules.
 --

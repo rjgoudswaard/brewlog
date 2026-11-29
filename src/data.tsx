@@ -1,18 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import type { Bean, BeanInput, Brew, BrewInput, Member, Method } from './types';
+import { deletePhotos, signPhotos } from './photos';
+import type { Bean, BeanInput, Brew, BrewInput, Maatje, Method, Scope } from './types';
 
 interface DataState {
   session: Session;
   email: string;
   loading: boolean;
   error: string | null;
-  members: Member[];
+  maatjes: Maatje[];
   methods: Method[];
   beans: Bean[];
+  /** All brews from every maatje. */
+  allBrews: Brew[];
+  /** Brews filtered by the "Alle maatjes / Alleen ik" switch. */
   brews: Brew[];
-  isMember: boolean;
+  scope: Scope;
+  setScope: (s: Scope) => void;
+  isMaatje: boolean;
+  photoUrl: (path: string | null | undefined) => string | undefined;
   refresh: () => Promise<void>;
   saveBean: (input: BeanInput, id?: string) => Promise<Bean>;
   deleteBean: (id: string) => Promise<void>;
@@ -22,25 +29,52 @@ interface DataState {
 }
 
 const DataContext = createContext<DataState | null>(null);
+const SCOPE_KEY = 'brewlog.scope';
 
 function fail(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
+function readScope(): Scope {
+  try {
+    return localStorage.getItem(SCOPE_KEY) === 'mine' ? 'mine' : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
 export function DataProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [maatjes, setMaatjes] = useState<Maatje[]>([]);
   const [methods, setMethods] = useState<Method[]>([]);
   const [beans, setBeans] = useState<Bean[]>([]);
-  const [brews, setBrews] = useState<Brew[]>([]);
+  const [allBrews, setAllBrews] = useState<Brew[]>([]);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [scope, setScopeState] = useState<Scope>(readScope);
   const email = session.user.email ?? '';
+
+  const setScope = useCallback((s: Scope) => {
+    setScopeState(s);
+    try {
+      localStorage.setItem(SCOPE_KEY, s);
+    } catch {
+      /* private mode: just don't remember */
+    }
+  }, []);
+
+  const signMissing = useCallback(async (paths: (string | null)[]) => {
+    const list = paths.filter((p): p is string => Boolean(p));
+    if (list.length === 0) return;
+    const signed = await signPhotos(list);
+    setPhotoUrls((prev) => ({ ...prev, ...signed }));
+  }, []);
 
   const refresh = useCallback(async () => {
     setError(null);
     try {
       const [m, me, b, br] = await Promise.all([
-        supabase.from('members').select('*').order('display_name'),
+        supabase.from('maatjes').select('*').order('display_name'),
         supabase.from('methods').select('*').order('sort_order').order('name'),
         supabase.from('beans').select('*').order('created_at', { ascending: false }),
         supabase.from('brews').select('*').order('brewed_at', { ascending: false }),
@@ -49,22 +83,23 @@ export function DataProvider({ session, children }: { session: Session; children
       fail(me.error);
       fail(b.error);
       fail(br.error);
-      setMembers(m.data as Member[]);
+      setMaatjes(m.data as Maatje[]);
       setMethods(me.data as Method[]);
       setBeans(b.data as Bean[]);
-      setBrews(br.data as Brew[]);
+      setAllBrews(br.data as Brew[]);
+      void signMissing([...(b.data as Bean[]).map((x) => x.photo_path), ...(br.data as Brew[]).map((x) => x.photo_path)]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [signMissing]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  // Pick up changes the other person made when the app comes back to the foreground.
+  // Pick up changes the other maatje made when the app comes back to the foreground.
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refresh();
@@ -73,42 +108,61 @@ export function DataProvider({ session, children }: { session: Session; children
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refresh]);
 
-  const saveBean = useCallback(async (input: BeanInput, id?: string) => {
-    const q = id
-      ? supabase.from('beans').update(input).eq('id', id).select().single()
-      : supabase.from('beans').insert(input).select().single();
-    const { data, error } = await q;
-    fail(error);
-    const bean = data as Bean;
-    setBeans((prev) => (id ? prev.map((b) => (b.id === id ? bean : b)) : [bean, ...prev]));
-    return bean;
-  }, []);
+  const saveBean = useCallback(
+    async (input: BeanInput, id?: string) => {
+      const q = id
+        ? supabase.from('beans').update(input).eq('id', id).select().single()
+        : supabase.from('beans').insert(input).select().single();
+      const { data, error } = await q;
+      fail(error);
+      const bean = data as Bean;
+      setBeans((prev) => (id ? prev.map((b) => (b.id === id ? bean : b)) : [bean, ...prev]));
+      await signMissing([bean.photo_path]);
+      return bean;
+    },
+    [signMissing],
+  );
 
-  const deleteBean = useCallback(async (id: string) => {
-    const { error } = await supabase.from('beans').delete().eq('id', id);
-    fail(error);
-    setBeans((prev) => prev.filter((b) => b.id !== id));
-    setBrews((prev) => prev.filter((b) => b.bean_id !== id));
-  }, []);
+  const deleteBean = useCallback(
+    async (id: string) => {
+      const bean = beans.find((b) => b.id === id);
+      const brewPhotos = allBrews.filter((b) => b.bean_id === id).map((b) => b.photo_path);
+      const { error } = await supabase.from('beans').delete().eq('id', id);
+      fail(error);
+      void deletePhotos([bean?.photo_path, ...brewPhotos]);
+      setBeans((prev) => prev.filter((b) => b.id !== id));
+      setAllBrews((prev) => prev.filter((b) => b.bean_id !== id));
+    },
+    [beans, allBrews],
+  );
 
-  const saveBrew = useCallback(async (input: BrewInput, id?: string) => {
-    const q = id
-      ? supabase.from('brews').update(input).eq('id', id).select().single()
-      : supabase.from('brews').insert(input).select().single();
-    const { data, error } = await q;
-    fail(error);
-    const brew = data as Brew;
-    setBrews((prev) =>
-      (id ? prev.map((b) => (b.id === id ? brew : b)) : [brew, ...prev]).sort((a, b) => b.brewed_at.localeCompare(a.brewed_at)),
-    );
-    return brew;
-  }, []);
+  const saveBrew = useCallback(
+    async (input: BrewInput, id?: string) => {
+      const q = id
+        ? supabase.from('brews').update(input).eq('id', id).select().single()
+        : supabase.from('brews').insert(input).select().single();
+      const { data, error } = await q;
+      fail(error);
+      const brew = data as Brew;
+      setAllBrews((prev) =>
+        (id ? prev.map((b) => (b.id === id ? brew : b)) : [brew, ...prev]).sort((a, b) => b.brewed_at.localeCompare(a.brewed_at)),
+      );
+      await signMissing([brew.photo_path]);
+      return brew;
+    },
+    [signMissing],
+  );
 
-  const deleteBrew = useCallback(async (id: string) => {
-    const { error } = await supabase.from('brews').delete().eq('id', id);
-    fail(error);
-    setBrews((prev) => prev.filter((b) => b.id !== id));
-  }, []);
+  const deleteBrew = useCallback(
+    async (id: string) => {
+      const brew = allBrews.find((b) => b.id === id);
+      const { error } = await supabase.from('brews').delete().eq('id', id);
+      fail(error);
+      void deletePhotos([brew?.photo_path]);
+      setAllBrews((prev) => prev.filter((b) => b.id !== id));
+    },
+    [allBrews],
+  );
 
   const addMethod = useCallback(async (name: string, kind: Method['kind']) => {
     const { data, error } = await supabase.from('methods').insert({ name, kind }).select().single();
@@ -118,11 +172,21 @@ export function DataProvider({ session, children }: { session: Session; children
     return method;
   }, []);
 
-  const isMember = members.some((m) => m.email.toLowerCase() === email.toLowerCase());
+  const photoUrl = useCallback((path: string | null | undefined) => (path ? photoUrls[path] : undefined), [photoUrls]);
+
+  const isMaatje = maatjes.some((m) => m.email.toLowerCase() === email.toLowerCase());
+  const brews = useMemo(
+    () => (scope === 'mine' ? allBrews.filter((b) => b.brewed_by.toLowerCase() === email.toLowerCase()) : allBrews),
+    [scope, allBrews, email],
+  );
 
   const value = useMemo<DataState>(
-    () => ({ session, email, loading, error, members, methods, beans, brews, isMember, refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod }),
-    [session, email, loading, error, members, methods, beans, brews, isMember, refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod],
+    () => ({
+      session, email, loading, error, maatjes, methods, beans, allBrews, brews, scope, setScope, isMaatje, photoUrl,
+      refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod,
+    }),
+    [session, email, loading, error, maatjes, methods, beans, allBrews, brews, scope, setScope, isMaatje, photoUrl,
+      refresh, saveBean, deleteBean, saveBrew, deleteBrew, addMethod],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

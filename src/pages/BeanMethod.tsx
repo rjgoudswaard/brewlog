@@ -4,6 +4,7 @@ import { average, ratio, recipeKey, recipeLine, relativeDate, stars } from '../f
 import type { Brew } from '../types';
 import BrewList from './BrewList';
 import { NotFound } from './BeanDetail';
+import { ScopeToggle } from '../components';
 
 export default function BeanMethod() {
   const { beanId, methodId } = useParams();
@@ -36,6 +37,7 @@ export default function BeanMethod() {
         </div>
       </header>
 
+      <ScopeToggle />
       <Link to={`/log?bean=${bean.id}&method=${method.id}`} className="btn primary block">☕ Log a {method.name.toLowerCase()} brew</Link>
 
       {best && (

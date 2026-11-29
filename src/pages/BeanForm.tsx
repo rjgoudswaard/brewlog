@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useData } from '../data';
 import type { BeanInput } from '../types';
 import { NotFound } from './BeanDetail';
+import { PhotoPicker } from '../components';
+import { deletePhotos, uploadPhoto } from '../photos';
 
 const PROCESSES = ['Washed', 'Natural', 'Honey', 'Anaerobic', 'Wet-hulled'];
 const ROASTS = ['Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'];
@@ -12,7 +14,7 @@ const blank = (s: string) => (s.trim() === '' ? null : s.trim());
 export default function BeanForm() {
   const { beanId } = useParams();
   const navigate = useNavigate();
-  const { beans, brews, saveBean, deleteBean } = useData();
+  const { beans, allBrews: brews, saveBean, deleteBean } = useData();
   const existing = beanId ? beans.find((b) => b.id === beanId) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -22,6 +24,8 @@ export default function BeanForm() {
   const [roast, setRoast] = useState(existing?.roast_level ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [archived, setArchived] = useState(existing?.archived ?? false);
+  const [photoPath, setPhotoPath] = useState<string | null>(existing?.photo_path ?? null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +38,8 @@ export default function BeanForm() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    try {
+    const finalPhoto = photoFile ? await uploadPhoto(photoFile, 'beans') : photoPath;
     const input: BeanInput = {
       name: name.trim(),
       roaster: blank(roaster),
@@ -42,9 +48,10 @@ export default function BeanForm() {
       roast_level: blank(roast),
       notes: blank(notes),
       archived,
+      photo_path: finalPhoto,
     };
-    try {
       const bean = await saveBean(input, existing?.id);
+      if (existing?.photo_path && existing.photo_path !== finalPhoto) void deletePhotos([existing.photo_path]);
       navigate(`/beans/${bean.id}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -102,6 +109,15 @@ export default function BeanForm() {
             </select>
           </label>
         </div>
+        <PhotoPicker
+          value={photoPath}
+          file={photoFile}
+          onPick={setPhotoFile}
+          onRemove={() => {
+            setPhotoFile(null);
+            setPhotoPath(null);
+          }}
+        />
         <label className="field">
           <span>Notes</span>
           <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tasting notes, where you bought it, price…" />

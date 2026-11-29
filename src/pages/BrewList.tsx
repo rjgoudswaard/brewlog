@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useData } from '../data';
-import { dateTime, memberName, recipeLine, stars } from '../format';
+import { dateTime, maatjeName, recipeLine, stars } from '../format';
 import type { Brew } from '../types';
+import { Photo } from '../components';
 
 export default function BrewList({ brews, showBean = true, showMethod = true }: { brews: Brew[]; showBean?: boolean; showMethod?: boolean }) {
-  const { beans, methods, members } = useData();
+  const { beans, methods, maatjes } = useData();
   if (brews.length === 0) return <p className="muted small">No brews yet.</p>;
 
   return (
@@ -20,11 +21,14 @@ export default function BrewList({ brews, showBean = true, showMethod = true }: 
                 {title && <strong>{title}</strong>}
                 <span className="small">{recipeLine(b, method)}</span>
                 <span className="muted tiny">
-                  {dateTime(b.brewed_at)} · {memberName(members, b.brewed_by)}
+                  {dateTime(b.brewed_at)} · {maatjeName(maatjes, b.brewed_by)}
                 </span>
                 {b.notes && <span className="muted tiny brew-notes">“{b.notes}”</span>}
               </div>
-              {b.rating ? <span className="stars">{stars(b.rating)}</span> : null}
+              <div className="brew-row-side">
+                {b.rating ? <span className="stars">{stars(b.rating)}</span> : null}
+                {b.photo_path && <Photo path={b.photo_path} className="thumb small" />}
+              </div>
             </Link>
           </li>
         );

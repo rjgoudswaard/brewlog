@@ -1,6 +1,6 @@
 export type MethodKind = 'espresso' | 'filter';
 
-export interface Member {
+export interface Maatje {
   email: string;
   display_name: string;
 }
@@ -20,6 +20,7 @@ export interface Bean {
   process: string | null;
   roast_level: string | null;
   notes: string | null;
+  photo_path: string | null;
   archived: boolean;
   created_by: string | null;
   created_at: string;
@@ -38,8 +39,11 @@ export interface Brew {
   time_s: number | null;
   rating: number | null;
   notes: string | null;
+  photo_path: string | null;
   created_at: string;
 }
 
-export type BeanInput = Omit<Bean, 'id' | 'created_at' | 'created_by' | 'archived'> & { archived?: boolean };
+export type BeanInput = Omit<Bean, 'id' | 'created_at' | 'created_by' | 'archived' | 'photo_path'> & { archived?: boolean; photo_path?: string | null };
 export type BrewInput = Omit<Brew, 'id' | 'created_at' | 'brewed_by'>;
+
+export type Scope = 'all' | 'mine';

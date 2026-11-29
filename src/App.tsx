@@ -11,6 +11,8 @@ import BeanForm from './pages/BeanForm';
 import BrewForm from './pages/BrewForm';
 import History from './pages/History';
 import Settings from './pages/Settings';
+import Stats from './pages/Stats';
+import { Moes } from './moes/Moes';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -32,7 +34,7 @@ export default function App() {
 }
 
 function Shell() {
-  const { loading, error, isMember, email, refresh } = useData();
+  const { loading, error, isMaatje, email, refresh } = useData();
 
   let content;
   if (loading) {
@@ -47,13 +49,13 @@ function Shell() {
         </div>
       </div>
     );
-  } else if (!isMember) {
+  } else if (!isMaatje) {
     content = (
       <div className="page">
         <div className="notice">
-          <strong>Not on the members list yet</strong>
+          <strong>Not on the maatjes list yet</strong>
           <p>
-            You're signed in as <b>{email}</b>, but that email isn't in the <code>members</code> table, so the
+            You're signed in as <b>{email}</b>, but that email isn't in the <code>maatjes</code> list, so the
             database won't share any coffee with you.
           </p>
           <button className="btn" onClick={() => void supabase.auth.signOut()}>Sign out</button>
@@ -71,6 +73,7 @@ function Shell() {
         <Route path="/log" element={<BrewForm />} />
         <Route path="/brews/:brewId" element={<BrewForm />} />
         <Route path="/history" element={<History />} />
+        <Route path="/stats" element={<Stats />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<BeansPage />} />
       </Routes>
@@ -80,21 +83,27 @@ function Shell() {
   return (
     <div className="app">
       <main>{content}</main>
-      {isMember && !loading && !error && (
-        <nav className="tabbar">
-          <NavLink to="/" end>
-            <span className="tab-icon" aria-hidden>🫘</span>Beans
-          </NavLink>
-          <NavLink to="/log" className="tab-log">
-            <span className="tab-icon" aria-hidden>＋</span>Log brew
-          </NavLink>
-          <NavLink to="/history">
-            <span className="tab-icon" aria-hidden>☕</span>History
-          </NavLink>
-          <NavLink to="/settings">
-            <span className="tab-icon" aria-hidden>⚙︎</span>More
-          </NavLink>
-        </nav>
+      {isMaatje && !loading && !error && (
+        <>
+          <Moes />
+          <nav className="tabbar">
+            <NavLink to="/" end>
+              <span className="tab-icon" aria-hidden>🫘</span>Beans
+            </NavLink>
+            <NavLink to="/history">
+              <span className="tab-icon" aria-hidden>☕</span>History
+            </NavLink>
+            <NavLink to="/log" className="tab-log">
+              <span className="tab-icon" aria-hidden>＋</span>Log brew
+            </NavLink>
+            <NavLink to="/stats">
+              <span className="tab-icon" aria-hidden>📊</span>Stats
+            </NavLink>
+            <NavLink to="/settings">
+              <span className="tab-icon" aria-hidden>⚙︎</span>More
+            </NavLink>
+          </nav>
+        </>
       )}
     </div>
   );

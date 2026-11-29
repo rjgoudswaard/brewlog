@@ -1,4 +1,4 @@
-import type { Brew, Member, Method } from './types';
+import type { Brew, Maatje, Method } from './types';
 
 export function relativeDate(iso: string): string {
   const then = new Date(iso);
@@ -52,9 +52,9 @@ export function recipeKey(brew: Brew): string {
   return [num(brew.dose_g), num(brew.water_g), (brew.grind ?? '').trim().toLowerCase(), num(brew.temp_c)].join('|');
 }
 
-export function memberName(members: Member[], email: string | null | undefined): string {
+export function maatjeName(maatjes: Maatje[], email: string | null | undefined): string {
   if (!email) return '';
-  const m = members.find((x) => x.email.toLowerCase() === email.toLowerCase());
+  const m = maatjes.find((x) => x.email.toLowerCase() === email.toLowerCase());
   return m?.display_name ?? email.split('@')[0];
 }
 

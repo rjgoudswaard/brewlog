@@ -4,6 +4,9 @@ import { useData } from '../data';
 import { duration, num, ratio, recipeLine } from '../format';
 import type { Brew, BrewInput, Method } from '../types';
 import { NotFound } from './BeanDetail';
+import { PhotoPicker } from '../components';
+import { deletePhotos, uploadPhoto } from '../photos';
+import { moesSays } from '../moes/events';
 
 const NEW_BEAN = '__new__';
 
@@ -55,10 +58,10 @@ export default function BrewForm() {
   const { brewId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { beans, brews, methods, saveBrew, deleteBrew, saveBean, addMethod } = useData();
+  const { beans, brews, allBrews, methods, saveBrew, deleteBrew, saveBean, addMethod } = useData();
 
-  const existing = brewId ? brews.find((b) => b.id === brewId) : undefined;
-  const template = params.get('from') ? brews.find((b) => b.id === params.get('from')) : undefined;
+  const existing = brewId ? allBrews.find((b) => b.id === brewId) : undefined;
+  const template = params.get('from') ? allBrews.find((b) => b.id === params.get('from')) : undefined;
   const source = existing ?? template;
 
   const activeBeans = useMemo(() => beans.filter((b) => !b.archived || b.id === source?.bean_id), [beans, source]);
@@ -79,6 +82,8 @@ export default function BrewForm() {
   const [addingMethod, setAddingMethod] = useState(false);
   const [newMethodName, setNewMethodName] = useState('');
   const [newMethodEspresso, setNewMethodEspresso] = useState(false);
+  const [photoPath, setPhotoPath] = useState<string | null>(existing?.photo_path ?? null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,6 +135,8 @@ export default function BrewForm() {
         const bean = await saveBean({ name: newBeanName.trim(), roaster: null, origin: null, process: null, roast_level: null, notes: null });
         finalBeanId = bean.id;
       }
+      let finalPhoto = photoPath;
+      if (photoFile) finalPhoto = await uploadPhoto(photoFile, 'brews');
       const input: BrewInput = {
         bean_id: finalBeanId,
         method_id: methodId,
@@ -141,8 +148,11 @@ export default function BrewForm() {
         time_s: parseDuration(recipe.time),
         rating,
         notes: notes.trim() || null,
+        photo_path: finalPhoto,
       };
       await saveBrew(input, existing?.id);
+      if (existing?.photo_path && existing.photo_path !== finalPhoto) void deletePhotos([existing.photo_path]);
+      if (!existing) moesSays('happy');
       navigate(`/beans/${finalBeanId}/methods/${methodId}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -266,6 +276,16 @@ export default function BrewForm() {
           <span>Notes</span>
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Taste, what to change next time…" />
         </label>
+
+        <PhotoPicker
+          value={photoPath}
+          file={photoFile}
+          onPick={setPhotoFile}
+          onRemove={() => {
+            setPhotoFile(null);
+            setPhotoPath(null);
+          }}
+        />
 
         {showWhen || existing ? (
           <label className="field">
