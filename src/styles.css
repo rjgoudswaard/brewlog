@@ -161,7 +161,8 @@ textarea { resize: vertical; }
   color: var(--border);
 }
 .rating button.on { color: var(--star); }
-.code-input { font-size: 1.5rem; letter-spacing: 0.3em; text-align: center; }
+.password-wrap { display: flex; gap: 6px; align-items: center; }
+.password-wrap input { flex: 1; }
 .error-text { color: var(--danger); font-size: 0.9rem; }
 .notice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .notice.error { border-color: var(--danger); }
