@@ -35,9 +35,11 @@ Reinier isn't a git expert: Claude owns git, explains each step in one line, and
    `npm run build`, test against the mock, and send screenshots. Name any SQL file he must run first.
 5. **Merge only when he says "merge":** order is SQL file first (if any), then merge the branch into `main`
    and push. Check the deploy (Actions) went green and tell him it's live in ~1 minute.
-6. **Clean up:** right after a merge, remind him the branch can be deleted and offer to do it
-   (`git push origin --delete <branch>`); delete only when he says yes. Never delete `main` or a branch with
-   unmerged work. The session's own branch can go once the session's work is merged.
+6. **Clean up:** right after a merge, remind him the branch can be deleted. Cloud sessions can't delete
+   branches (GitHub answers 403; don't retry), so give him these steps: open
+   https://github.com/rjgoudswaard/brewlog/branches (⋮ → **Desktop site** if cramped) and tap the 🗑 next to
+   the branch. Name the exact branches. Never suggest deleting `main` or a branch with unmerged work; the
+   session's own branch can go once its work is merged.
 7. **Never** force-push or rewrite history on `main`, commit secrets, or leave `main` broken. If something
    live breaks, the fix is a new commit (or `git revert`), not a rewrite.
 
