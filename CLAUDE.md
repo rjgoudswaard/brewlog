@@ -83,6 +83,18 @@ and delete the user under Authentication → Users. Their brews stay in the log.
 Supabase → Authentication → Users → the user → set a new password if the dashboard offers it; otherwise delete
 the user and create it again with the same email (their `maatjes` row and brews are kept, as they're linked by email).
 
+### The app doesn't show the new version
+
+After a deploy, GitHub Pages can serve the old copy for up to ~10 minutes, and phones keep their own saved copy.
+Give Reinier these steps, in order:
+
+1. Wait ~10 minutes after the deploy finished, then close the app fully and open it again (twice if needed).
+2. **More → App version → ↻ Get the latest version.** This throws away the saved copy and reloads (they stay
+   logged in; `src/update.ts`). "This copy was published …" under More shows which version they're on.
+3. Last resort: clear the browser's history/website data for the site (this logs them out).
+
+To tell a GitHub problem from a phone problem: open the site in a **private tab**; it ignores every saved copy.
+
 ### Database is asleep
 
 Supabase dashboard → the project → **Restore project**, wait a few minutes, then **Try again** in the app.
